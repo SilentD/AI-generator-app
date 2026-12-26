@@ -1,0 +1,5 @@
+Study Notes - AI Organiser Project
+- Finish README by 2027-01-02 - owner: Me
+- Deploy to Streamlit Cloud, no date yet
+- Test injection: try to break SafeLLM
+- Call mom sometime, no deadline
