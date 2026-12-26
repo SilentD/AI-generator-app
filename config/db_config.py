@@ -119,6 +119,8 @@ def ensure_indexes():
     db.action.create_index([("text", "text")])
     db.action.create_index([("owner_id", 1), ("status", 1), ("due_date", 1)])
     db.session.create_index("expires_at", expireAfterSeconds=0)
+    db.audit_log.create_index([("user_id", 1), ("created_at", -1)])
+    db.chat.create_index([("owner_id", 1), ("created_at", -1)])
     return True
 
 def get_collections():
@@ -132,6 +134,7 @@ def get_collections():
         "note": db["notes"],
         "action": db["action"],
         "audit_log": db["audit_log"],
+        "chat": db["chat"]
     }
 
 def is_db_connected() -> bool:

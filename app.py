@@ -202,7 +202,7 @@ with tab2:
 
             col1, col2, col3 = st.columns([0.08, 0.78, 0.14])
             with col1:
-                if st.checkbox("", value=is_done, key=f"chk_{aid}", label_visibility="collapsed"):
+                if st.checkbox("Task Completed", value=is_done, key=f"chk_{aid}", label_visibility="collapsed"):
                     if not is_done:
                         toggle_action(owner_id, aid)
                         st.rerun()
@@ -224,7 +224,44 @@ with tab2:
             st.rerun()
 with tab3:
     st.subheader("Ask My Notes")
-    st.info("Sprint 4: RAG - search only your notes, answer with citations")
-    q = st.text_input("Ask anything about your notes...", placeholder="What did Dumisani ask me to do?")
+    st.caption("Answers only from YOUR notes. History is saved - it survives logout.")
+    owner_id = user.get("_id") or user.get("id") or user.get("email")
+
+    from models.chat_model import get_chats
+
+    # --- History (persisted) ---
+    history = get_chats(owner_id, limit=20)
+    if not history:
+        st.info("No conversation yet. Ask your first question below.")
+    else:
+        for turn in history:
+            with st.chat_message("user"):
+                st.write(turn["question"])
+            with st.chat_message("assistant"):
+                st.write(turn["answer"])
+                if turn.get("sources"):
+                    st.caption("Sources: " + ", ".join(turn["sources"]))
+
+    # --- New question ---
+    q = st.chat_input("Ask anything about your notes...")
     if q:
-        st.write("Sprint 4 will answer this from your notes only.")
+        with st.spinner("Searching your notes only..."):
+            from controllers.chat_controller import ask_my_notes
+            answer, sources, err = ask_my_notes(owner_id, q)
+        if err:
+            st.error(err)
+        else:
+            with st.chat_message("user"):
+                st.write(q)
+            with st.chat_message("assistant"):
+                st.write(answer)
+                if sources:
+                    st.caption("Sources: " + ", ".join([s["title"] for s in sources]))
+
+
+
+
+
+
+
+  
