@@ -159,12 +159,69 @@ with tab1:
                 for a in actions:
                     due = a["due_date"] or "No date"
                     st.write(f"- {a['text']} | Owner: {a['owner']} | Due: {due} | {a['priority']}")
-                st.rerun()
+                
 with tab2:
     st.subheader("Your actions")
-    st.info("Sprint 3: Actions board - All / Open / Done / Overdue + Plan My Day")
-    st.write("No actions yet. Add a note in Tab 1 first.")
+    owner_id = user.get("_id") or user.get("id") or user.get("email")
 
+    from controllers.action_controller import get_filtered_actions, plan_my_day, counts
+    from models.action_model import toggle_action, delete_action, clear_completed
+    from datetime import date as _date
+
+    open_n, done_n, total_n, overdue_n = counts(owner_id)
+    st.caption(f"{open_n} open • {done_n} done • {total_n} total • 🔴 {overdue_n} overdue")
+
+    # --- Plan My Day ---
+    with st.expander("☀️ Plan My Day - Top 3", expanded=True):
+        top3 = plan_my_day(owner_id)
+        if not top3:
+            st.write("Nothing open. Add a note in Tab 1.")
+        else:
+            for i, a in enumerate(top3, 1):
+                due = a.get("due_date") or "No date"
+                overdue = " 🔴 OVERDUE" if (a.get("due_date") and a["due_date"] < _date.today().isoformat()) else ""
+                st.write(f"**{i}.** {a['text']} | {a['owner']} | {due}{overdue} | {a['priority']}")
+
+    # --- Filter ---
+    filt = st.segmented_control(
+        "Filter", ["All", "Open", "Done", "Overdue", "No Date"],
+        default="All", key="action_filter"
+    )
+    actions = get_filtered_actions(owner_id, filt)
+
+    if not actions:
+        st.info(f"No actions in '{filt}'. Add a note in Tab 1.")
+    else:
+        for a in actions:
+            aid = str(a["_id"])
+            is_done = a["status"] == "done"
+            due = a.get("due_date") or "No date"
+            is_overdue = (not is_done and a.get("due_date") and a["due_date"] < _date.today().isoformat())
+            overdue_label = " 🔴 Overdue" if is_overdue else ""
+            title = f"~~{a['text']}~~" if is_done else a['text']
+
+            col1, col2, col3 = st.columns([0.08, 0.78, 0.14])
+            with col1:
+                if st.checkbox("", value=is_done, key=f"chk_{aid}", label_visibility="collapsed"):
+                    if not is_done:
+                        toggle_action(owner_id, aid)
+                        st.rerun()
+                else:
+                    if is_done:
+                        toggle_action(owner_id, aid)
+                        st.rerun()
+            with col2:
+                st.write(f"{title}  •  {a['owner']}  •  📅 {due}{overdue_label}  •  {a['priority']}")
+            with col3:
+                if st.button("🗑️", key=f"del_{aid}"):
+                    delete_action(owner_id, aid)
+                    st.rerun()
+
+    # --- Clear Completed ---
+    if done_n > 0:
+        if st.button(f"🧹 Clear Completed ({done_n})", use_container_width=True):
+            clear_completed(owner_id)
+            st.rerun()
 with tab3:
     st.subheader("Ask My Notes")
     st.info("Sprint 4: RAG - search only your notes, answer with citations")

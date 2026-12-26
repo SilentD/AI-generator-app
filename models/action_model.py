@@ -21,7 +21,7 @@ def save_action(owner_id, note_id, action):
         db.action.insert_many(docs)
     return docs
 
-def get_action(owner_id, status=None):
+def get_actions(owner_id, status=None):
     db = get_db()
     q = {"owner_id": str(owner_id)}
     if status:
