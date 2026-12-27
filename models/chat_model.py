@@ -13,7 +13,7 @@ def save_chat(owner_id, question, answer, source_titles: list):
             "sources": source_titles,  # ["Meeting - 26 Dec", ...] titles only, not full text
             "created_at": datetime.now(timezone.utc),
         }
-        res = db.chats.insert_one(doc)
+        res = db.chat.insert_one(doc)
         doc["_id"] = res.inserted_id
         return doc
     except Exception as e:
@@ -24,7 +24,7 @@ def get_chats(owner_id, limit=20):
     """Owner-filtered only. Newest first, then reverse for display."""
     try:
         db = get_db()
-        rows = list(db.chats.find({"owner_id": str(owner_id)}).sort("created_at", -1).limit(limit))
+        rows = list(db.chat.find({"owner_id": str(owner_id)}).sort("created_at", -1).limit(limit))
         rows.reverse()  # oldest -> newest for chat display
         for r in rows:
             r["_id"] = str(r["_id"])

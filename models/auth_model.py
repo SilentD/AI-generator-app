@@ -12,13 +12,13 @@ def _users():
     db = get_db()
     if db is None:
         raise ConnectionError("Database not connected.")
-    return db["users"]
+    return db["user"]
 
 def _sessions():
     db = get_db()
     if db is None:
         raise ConnectionError("Database not connected.")
-    return db["sessions"]
+    return db["session"]
 
 def _now():
     return datetime.now(timezone.utc)

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from config.db_config import get_db
 
 def _audit():
-    return get_db()["audit_logs"]
+    return get_db()["audit_log"]
 
 def _now():
     return datetime.now(timezone.utc)

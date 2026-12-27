@@ -111,15 +111,18 @@ tab1, tab2, tab3 = st.tabs(["➕ Add Notes", "✅ Actions", "💬 Ask My Notes"]
 
 with tab1:
     st.subheader("Add a note")
-    st.info("Sprint 1: Upload works. AI extraction lands in Sprint 2.")
-
+    
     col1, col2 = st.columns(2)
     with col1:
-        pasted = st.text_area("Paste notes", height=180, placeholder="Meeting notes, voice transcript, messy text...")
+        pasted = st.text_area(
+            "Paste notes",
+            height=180,
+            placeholder="Meeting notes, voice transcript, messy text...",
+        )
     with col2:
         uploaded = st.file_uploader(
             "Or upload a file",
-            type=["txt", "pdf", "docx", "png", "jpg", "jpeg", "mp3", "wav", "m4a", "ogg", "mp4"]
+            type=["txt", "pdf", "docx", "png", "jpg", "jpeg", "mp3", "wav", "m4a", "ogg", "mp4"],
         )
         if uploaded:
             text, source, err = extract_text(uploaded)
@@ -127,10 +130,14 @@ with tab1:
                 st.error(err)
             else:
                 st.success(f"Extracted {len(text)} chars from {source} file.")
-                st.text_area("Extracted text (edit before saving)", value=text, height=180, key="extracted_preview")
+                st.text_area(
+                    "Extracted text (edit before saving)",
+                    value=text,
+                    height=180,
+                    key="extracted_preview",
+                )
 
-        # Keep extracted / pasted text in session so it survives rerun
-    if uploaded and 'extracted_preview' in st.session_state:
+    if uploaded and "extracted_preview" in st.session_state:
         final_text = st.session_state["extracted_preview"]
     else:
         final_text = pasted
@@ -143,6 +150,7 @@ with tab1:
         else:
             with st.spinner("SafeLLM checking + Groq extracting..."):
                 from controllers.notes_controller import process_note
+
                 source = "upload" if uploaded else "text"
                 note, actions, warnings, err = process_note(
                     owner_id=user.get("_id") or user.get("id") or user.get("email"),
@@ -151,15 +159,30 @@ with tab1:
                     title=title,
                 )
             if err:
+                st.session_state.pop("last_processed", None)
                 st.error(err)
             else:
-                for w in warnings:
-                    st.warning(w)
-                st.success(f"Saved! Summary: {note['summary']} | {len(actions)} action(s) extracted.")
-                for a in actions:
-                    due = a["due_date"] or "No date"
-                    st.write(f"- {a['text']} | Owner: {a['owner']} | Due: {due} | {a['priority']}")
-                st.rerun()
+                st.session_state["last_processed"] = {
+                    "note": note,
+                    "actions": actions,
+                    "warnings": warnings,
+                }
+
+    result = st.session_state.get("last_processed")
+    if result:
+        for w in result["warnings"]:
+            st.warning(w)
+        note = result["note"]
+        actions = result["actions"]
+        st.success(
+            f"Saved! Summary: {note['summary']} | {len(actions)} action(s) extracted."
+        )
+        for a in actions:
+            due = a["due_date"] or "No date"
+            st.write(
+                f"- {a['text']} | Owner: {a['owner']} | Due: {due} | {a['priority']}"
+            )
+       
                 
 with tab2:
     st.subheader("Your actions")

@@ -131,7 +131,7 @@ def get_collections():
     return {
         "user": db["user"],
         "session": db["session"],
-        "note": db["notes"],
+        "note": db["note"],
         "action": db["action"],
         "audit_log": db["audit_log"],
         "chat": db["chat"]

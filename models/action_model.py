@@ -18,7 +18,7 @@ def save_action(owner_id, note_id, action):
             "created_at": datetime.now(timezone.utc),
         })
     if docs:
-        res = db.actions.insert_many(docs)
+        res = db.action.insert_many(docs)
         for doc, _id in zip(docs, res.inserted_ids):
             doc["_id"] = _id
     return docs
