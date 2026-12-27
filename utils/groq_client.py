@@ -1,28 +1,8 @@
 # utils/groq_client.py
 import json
-from config.settings import GROQ_MODEL, GROQ_TEMPERATURE, get_groq_key
+import streamlit as st
+from config.settings import get_groq_key
 
-SYSTEM_PROMPT = """You are an organiser assistant. Extract ONLY what is in the notes.
-Rules:
-- NEVER invent an owner, date, or task.
-- If owner is not stated, use "Unassigned".
-- If due date is not an exact date in YYYY-MM-DD, use null. "Friday", "next week", "soon" -> null.
-- If there are no actions, return empty actions list.
-- Summary: 1-2 sentences, only facts from notes.
-- Priority: High if urgent/deadline, Low if someday, else Medium.
-Return STRICT JSON ONLY, no markdown, no extra text:
-{"summary": "...", "actions": [{"text": "...", "owner": "...", "due_date": "YYYY-MM-DD or null", "priority": "High|Medium|Low"}]}
-"""
-
-# --- RAG: Ask My Notes ---
-RAG_SYSTEM_PROMPT = """You are an assistant that answers ONLY from the user's notes provided below.
-Rules:
-- Use ONLY the notes. Do not use outside knowledge.
-- If the answer is not in the notes, say exactly: "I don't have that in your notes."
-- Never invent owner, date, or task.
-- Cite sources like [Note 1], [Note 2] after each fact.
-- Keep answer to 2-4 sentences, then list sources.
-"""
 
 def ask_with_groq(question: str, notes: list):
     """notes: list of dicts with title/summary/raw_text. Returns (answer, error)"""
@@ -38,11 +18,12 @@ def ask_with_groq(question: str, notes: list):
     try:
         from groq import Groq
         client = Groq(api_key=api_key)
+        prompt = str(st.secrets.get("RAG_SYSTEM_PROMPT"))
         resp = client.chat.completions.create(
-            model=GROQ_MODEL,
+            model=st.secrets["GROQ_MODEL"],
             temperature=0.0,  # RAG must be factual, 0 temp
             messages=[
-                {"role": "system", "content": RAG_SYSTEM_PROMPT},
+                {"role": "system", "content": prompt},
                 {"role": "user", "content": f"NOTES:\n{context}\n\nQUESTION: {question}\nAnswer only from notes above."},
             ],
         )
@@ -62,11 +43,12 @@ def extract_with_groq(clean_text: str):
     try:
         from groq import Groq
         client = Groq(api_key=api_key)
+        prompt = str(st.secrets.get("SYSTEM_PROMPT"))
         resp = client.chat.completions.create(
-            model=GROQ_MODEL,
-            temperature=GROQ_TEMPERATURE,
+            model=st.secrets["GROQ_MODEL"],
+            temperature=st.secrets["GROQ_TEMPERATURE"],
             messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "system", "content": prompt},
                 {"role": "user", "content": clean_text},
             ],
             response_format={"type": "json_object"},

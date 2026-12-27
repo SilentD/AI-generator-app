@@ -21,7 +21,7 @@ def process_note(owner_id, raw_text, source_type, title="Untitled note"):
 
     summary = str(result.get("summary", "")).strip() or "No summary."
     note = save_note(owner_id, title, clean_text, summary, source_type)
-    saved = save_actions(owner_id, note["_id"], actions)
+    saved = save_action(owner_id, note["_id"], actions)
 
     log_note_create(owner_id, str(note["_id"]), title, source_type)  # <-- ADD
     log_note_process(owner_id, str(note["_id"]), len(saved), len(warnings))  # <-- ADD

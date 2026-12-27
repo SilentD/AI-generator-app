@@ -159,6 +159,7 @@ with tab1:
                 for a in actions:
                     due = a["due_date"] or "No date"
                     st.write(f"- {a['text']} | Owner: {a['owner']} | Due: {due} | {a['priority']}")
+                st.rerun()
                 
 with tab2:
     st.subheader("Your actions")
