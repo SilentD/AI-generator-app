@@ -96,6 +96,7 @@ if not user:
                 st.success("Account created. Please login.")
             else:
                 st.error(msg)
+        st.rerun()
     st.stop()
 
 # ---------- LOGGED IN ----------
